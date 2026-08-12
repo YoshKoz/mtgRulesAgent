@@ -1,18 +1,14 @@
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-import re
-from typing import Iterable, TYPE_CHECKING
 
 import chromadb
 from docx import Document
-
-if TYPE_CHECKING:
-    from sentence_transformers import SentenceTransformer
-
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent
 CHROMA_DIR = WORKSPACE_ROOT / "chroma_db"

@@ -1,11 +1,10 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import chromadb
 from fastmcp import FastMCP
-
 from ingest import (
     CHROMA_DIR,
     COLLECTION_NAME,
