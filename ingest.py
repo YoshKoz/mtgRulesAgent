@@ -141,7 +141,7 @@ def existing_index_count() -> int:
 
     try:
         return get_or_create_collection().count()
-    except Exception:
+    except Exception:  # noqa: BLE001 - chromadb raises undocumented types when the store is unreadable; treated as empty
         return 0
 
 
