@@ -1,14 +1,19 @@
 from __future__ import annotations
 
 import argparse
-import re
 import shutil
-from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
+import re
+from typing import Iterable, TYPE_CHECKING
 
 import chromadb
+import chromadb.api
 from docx import Document
+
+if TYPE_CHECKING:
+    pass
+
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent
 CHROMA_DIR = WORKSPACE_ROOT / "chroma_db"
@@ -41,9 +46,7 @@ class RuleChunk:
 def normalize_rule_number(raw_value: str) -> str:
     match = RULE_LOOKUP_PATTERN.search(raw_value.strip())
     if match is None:
-        raise ValueError(
-            "Rule numbers must look like 117.3, 702.19a, or 704.5m."
-        )
+        raise ValueError("Rule numbers must look like 117.3, 702.19a, or 704.5m.")
     return match.group("rule_number").lower()
 
 
@@ -58,21 +61,15 @@ def find_rules_docx(workspace_root: Path = WORKSPACE_ROOT) -> Path:
         if path.is_file() and not is_ignored_path(path.relative_to(workspace_root))
     ]
     if not candidates:
-        raise FileNotFoundError(
-            f"No .docx files were found under {workspace_root}."
-        )
+        raise FileNotFoundError(f"No .docx files were found under {workspace_root}.")
 
     candidates.sort(key=lambda path: (-path.stat().st_size, str(path).lower()))
     return candidates[0]
 
 
 def load_docx_paragraphs(docx_path: Path) -> list[str]:
-    document = Document(docx_path)
-    return [
-        paragraph.text.strip()
-        for paragraph in document.paragraphs
-        if paragraph.text.strip()
-    ]
+    document = Document(str(docx_path))
+    return [paragraph.text.strip() for paragraph in document.paragraphs if paragraph.text.strip()]
 
 
 def parse_rule_chunks(paragraphs: list[str]) -> list[RuleChunk]:
@@ -121,12 +118,12 @@ def batched(values: list[RuleChunk], batch_size: int) -> Iterable[list[RuleChunk
         yield values[index : index + batch_size]
 
 
-def get_chroma_client() -> chromadb.PersistentClient:
+def get_chroma_client() -> chromadb.api.ClientAPI:
     return chromadb.PersistentClient(path=str(CHROMA_DIR))
 
 
 def get_or_create_collection(
-    client: chromadb.PersistentClient | None = None,
+    client: chromadb.api.ClientAPI | None = None,
 ):
     chroma_client = client or get_chroma_client()
     return chroma_client.get_or_create_collection(
@@ -141,7 +138,7 @@ def existing_index_count() -> int:
 
     try:
         return get_or_create_collection().count()
-    except Exception:  # noqa: BLE001 - chromadb raises undocumented types when the store is unreadable; treated as empty
+    except Exception:
         return 0
 
 
@@ -153,9 +150,7 @@ def build_index(verbose: bool = True) -> dict[str, object]:
     chunks = parse_rule_chunks(paragraphs)
 
     model = SentenceTransformer(EMBEDDING_MODEL_NAME)
-    embedding_inputs = [
-        f"{chunk.rule_number} {chunk.section_heading}\n{chunk.text}" for chunk in chunks
-    ]
+    embedding_inputs = [f"{chunk.rule_number} {chunk.section_heading}\n{chunk.text}" for chunk in chunks]
     embeddings = model.encode(
         embedding_inputs,
         convert_to_numpy=True,
@@ -215,9 +210,7 @@ def ensure_index(force_reindex: bool = False, verbose: bool = False) -> dict[str
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Build the local ChromaDB index for the MTG Comprehensive Rules."
-    )
+    parser = argparse.ArgumentParser(description="Build the local ChromaDB index for the MTG Comprehensive Rules.")
     parser.add_argument(
         "--force",
         action="store_true",

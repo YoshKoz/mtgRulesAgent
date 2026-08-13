@@ -62,9 +62,9 @@ def query_mtg_rules(question: str) -> dict[str, Any]:
         include=["documents", "metadatas", "distances"],
     )
 
-    documents = result.get("documents", [[]])[0]
-    metadatas = result.get("metadatas", [[]])[0]
-    distances = result.get("distances", [[]])[0]
+    documents = (result.get("documents") or [[]])[0]
+    metadatas = (result.get("metadatas") or [[]])[0]
+    distances = (result.get("distances") or [[]])[0]
 
     matches = []
     for document, metadata, distance in zip(documents, metadatas, distances):
@@ -96,8 +96,8 @@ def get_rule_by_number(rule_number: str) -> dict[str, Any]:
             "message": f"No exact rule found for {canonical_rule_number}.",
         }
 
-    metadata = result["metadatas"][0]
-    document = result["documents"][0]
+    metadata = (result.get("metadatas") or [{}])[0]
+    document = (result.get("documents") or [""])[0]
     return {
         "found": True,
         "rule_number": metadata["rule_number"],
